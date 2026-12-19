@@ -263,4 +263,18 @@ test("dsh-proxy-manager 宿主端到端", async (t) => {
     assert.equal((await call(restart, { method: "POST", headers: GUARD, body: {} })).status, 400);
     assert.equal((await call(restart, { method: "GET" })).status, 405);
   });
+
+  await t.test("重启脚本参数用 -AppExe（powershell.exe 会把 -Exe 当成 -ExecutionPolicy 前缀吞掉）", () => {
+    const { helper, launcher } = mod.__restartScripts;
+    assert.match(helper, /\[string\]\$AppExe\b/);
+    assert.match(launcher, /\[string\]\$AppExe\b/);
+    assert.match(launcher, /-HostPid \{0\} -MainPid \{1\} -AppExe "\{2\}"/);
+    assert.equal(/\$Exe\b/.test(helper), false);
+    assert.equal(/\$Exe\b/.test(launcher), false);
+    const helperArgsLine = launcher.split(/\r?\n/).find((line) => line.includes("$helperArgs =")) || "";
+    assert.equal(helperArgsLine.includes('-Exe "'), false);
+    assert.equal(helperArgsLine.includes('-AppExe "{2}"'), true);
+    assert.match(launcher, /Invoke-CimMethod -ClassName Win32_Process -MethodName Create/);
+    assert.match(helper, /Start-Process -FilePath \$AppExe/);
+  });
 });

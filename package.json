@@ -1,6 +1,6 @@
 {
   "name": "dsh-proxy-manager",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "DeepSeek Harness 代理管理插件：输入框旁一键开关全局代理与一键重启，设置页统一管理全局代理和各插件独立代理（Codex 订阅、Antigravity 等）。",
   "license": "MIT",
   "type": "module",
