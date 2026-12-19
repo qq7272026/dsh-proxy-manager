@@ -277,4 +277,31 @@ test("dsh-proxy-manager 宿主端到端", async (t) => {
     assert.match(launcher, /Invoke-CimMethod -ClassName Win32_Process -MethodName Create/);
     assert.match(helper, /Start-Process -FilePath \$AppExe/);
   });
+
+  await t.test("captureAmbientEnv 识别启动环境里的代理变量", () => {
+    const ambient = mod.captureAmbientEnv({
+      HTTPS_PROXY: " http://127.0.0.1:7897 ",
+      HTTP_PROXY: "http://127.0.0.1:7897",
+      NO_PROXY: "localhost",
+      DSH_CODEX_SSE_PROXY: "http://127.0.0.1:7897",
+    });
+    assert.equal(ambient.active, true);
+    assert.equal(ambient.url, "http://127.0.0.1:7897");
+    assert.match(ambient.summary, /HTTPS_PROXY=http:\/\/127\.0\.0\.1:7897/);
+    assert.equal(ambient.summary.split("  ").length, 1, "同一地址只展示一次");
+    assert.equal(ambient.entries["codex-sse"].value, "http://127.0.0.1:7897");
+    assert.equal(ambient.entries.agy, null);
+    const clean = mod.captureAmbientEnv({});
+    assert.equal(clean.active, false);
+    assert.equal(clean.summary, "");
+  });
+
+  await t.test("state 接口暴露 ambient，重启脚本清掉代理环境变量", async () => {
+    const state = await call(boot.routes.get("/api/dsh-proxy-manager/state"));
+    assert.ok(state.body.runtime.ambient && typeof state.body.runtime.ambient.summary === "string");
+    assert.ok(typeof state.body.runtime.ambient.active === "boolean");
+    const { helper } = mod.__restartScripts;
+    assert.match(helper, /SetEnvironmentVariable\(\$envName, \$null, 'Process'\)/);
+    assert.match(helper, /'HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'/);
+  });
 });
