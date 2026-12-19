@@ -1,0 +1,4 @@
+# dsh-proxy-manager 的 bundle patch：把插件插入 DeepSeek Harness 的插件图。
+- insert:
+    - id: dsh-proxy-manager
+      name: dsh-proxy-manager
